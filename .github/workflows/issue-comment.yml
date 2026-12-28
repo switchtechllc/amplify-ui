@@ -7,6 +7,12 @@ name: Issue Comment
 on:
   issue_comment:
     types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Existing issue or pull request whose maintainer-response label should be cleared
+        type: number
+        required: true
 
 jobs:
   adjust_labels:
@@ -14,10 +20,11 @@ jobs:
 
     permissions:
       issues: write
+      pull-requests: write # Issue comments can target pull requests.
 
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
       REPOSITORY_NAME: ${{ github.event.repository.full_name }}
 
     steps:
@@ -25,14 +32,14 @@ jobs:
         if: ${{ !contains(fromJSON('["MEMBER", "OWNER"]'), github.event.comment.author_association) && !github.event.issue.pull_request && contains(github.event.issue.labels.*.name, 'pending-community-response') }}
         shell: bash
         run: |
-          gh issue edit $ISSUE_NUMBER --repo $REPOSITORY_NAME --remove-label "pending-community-response"
+          gh issue edit "$ISSUE_NUMBER" --repo "$REPOSITORY_NAME" --remove-label "pending-community-response"
       - name: Add pending-maintainer-response when new community comment received on open issues
         if: ${{ !contains(fromJSON('["MEMBER", "OWNER"]'), github.event.comment.author_association) && github.event.issue.state == 'open' }}
         shell: bash
         run: |
-          gh issue edit $ISSUE_NUMBER --repo $REPOSITORY_NAME --add-label "pending-maintainer-response"
+          gh issue edit "$ISSUE_NUMBER" --repo "$REPOSITORY_NAME" --add-label "pending-maintainer-response"
       - name: Remove pending-maintainer-response when new owner/member comment received
-        if: ${{ contains(fromJSON('["MEMBER", "OWNER"]'), github.event.comment.author_association) && contains(github.event.issue.labels.*.name, 'pending-maintainer-response') }}
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(fromJSON('["MEMBER", "OWNER"]'), github.event.comment.author_association) && contains(github.event.issue.labels.*.name, 'pending-maintainer-response') }}
         shell: bash
         run: |
-          gh issue edit $ISSUE_NUMBER --repo $REPOSITORY_NAME --remove-label "pending-maintainer-response"
+          gh issue edit "$ISSUE_NUMBER" --repo "$REPOSITORY_NAME" --remove-label "pending-maintainer-response"
