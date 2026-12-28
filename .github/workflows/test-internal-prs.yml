@@ -113,6 +113,9 @@ jobs:
       repository: ${{ github.repository }}
 
   e2e:
+    # Upstream AWS environments and roles are not enrolled for forks.
+    # Forks retain the complete build, lint, unit, CodeQL and dependency review.
+    if: ${{ !github.event.repository.fork }}
     uses: ./.github/workflows/reusable-e2e.yml
     needs: unit
     with:
@@ -139,8 +142,8 @@ jobs:
       DOCSEARCH_DOCS_INDEX_NAME: ${{ secrets.DOCSEARCH_DOCS_INDEX_NAME }}
 
   update-success-status:
-    if: ${{ success() }}
-    needs: [setup, e2e, codeql, dependency-review]
+    if: ${{ always() && needs.setup.result == 'success' && needs.unit.result == 'success' && needs.codeql.result == 'success' && needs.dependency-review.result == 'success' && (needs.e2e.result == 'success' || (github.event.repository.fork && needs.e2e.result == 'skipped')) }}
+    needs: [setup, unit, e2e, codeql, dependency-review]
     runs-on: ubuntu-latest
     permissions:
       statuses: write # This is required for running set-status actions
@@ -157,7 +160,7 @@ jobs:
 
   update-failure-status:
     if: ${{ failure() }}
-    needs: [setup, e2e, codeql, dependency-review]
+    needs: [setup, unit, e2e, codeql, dependency-review]
     runs-on: ubuntu-latest
     permissions:
       statuses: write # This is required for running set-status actions
