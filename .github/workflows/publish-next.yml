@@ -17,14 +17,17 @@ permissions:
   id-token: write # This is required for requesting the JWT
   contents: read # This is required for actions/checkout
 
+# Upstream publishing, AWS metrics and canaries are not enrolled in forks.
 jobs:
   setup-cache:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: aws-amplify/amplify-ui/.github/workflows/reusable-setup-cache.yml@main
     with:
       commit: ${{ github.sha }}
       repository: ${{ github.repository }}
 
   unit:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: aws-amplify/amplify-ui/.github/workflows/reusable-unit.yml@main
     needs: setup-cache
     with:
@@ -32,6 +35,7 @@ jobs:
       repository: ${{ github.repository }}
 
   e2e:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: aws-amplify/amplify-ui/.github/workflows/reusable-e2e.yml@main
     needs: unit
     with:
@@ -57,6 +61,7 @@ jobs:
       DOCSEARCH_DOCS_INDEX_NAME: ${{ secrets.DOCSEARCH_DOCS_INDEX_NAME }}
 
   publish:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: aws-amplify/amplify-ui/.github/workflows/reusable-tagged-publish.yml@main
     with:
       dist-tag: next
@@ -64,6 +69,7 @@ jobs:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   deploy-sample-app-next:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     runs-on: ubuntu-latest
     environment: deployment
     needs: publish
@@ -74,6 +80,7 @@ jobs:
           ENDPOINT: ${{ secrets.LIVENESS_BETA_SAMPLE_APP_BUILD_TRIGGER }}
 
   build-test:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: ./.github/workflows/reusable-build-system-test.yml
     needs: publish
     with:
@@ -87,6 +94,7 @@ jobs:
       VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
 
   build-test-react-native:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     uses: ./.github/workflows/reusable-build-system-test-react-native.yml
     needs: publish
     with:
@@ -99,7 +107,7 @@ jobs:
     needs:
       - build-test
       - build-test-react-native
-    if: ${{ failure() }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (failure()) }}
     steps:
       - name: Log failure data point to metric PublishNextFailure
         uses: aws-amplify/amplify-ui/.github/actions/log-metric@main
@@ -116,7 +124,7 @@ jobs:
     needs:
       - build-test
       - build-test-react-native
-    if: ${{ success() }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (success()) }}
     steps:
       - name: Log success data point to metric PublishNextFailure
         uses: aws-amplify/amplify-ui/.github/actions/log-metric@main

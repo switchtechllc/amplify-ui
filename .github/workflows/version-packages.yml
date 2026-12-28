@@ -14,8 +14,10 @@ permissions:
   pull-requests: write # Used to create "Version Packages" PR
   # Other permissions are defaulted to none
 
+# Upstream publishing, AWS metrics and canaries are not enrolled in forks.
 jobs:
   version:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
