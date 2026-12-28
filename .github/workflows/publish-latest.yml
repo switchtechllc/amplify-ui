@@ -14,8 +14,10 @@ permissions:
   id-token: write # This is required for requesting the JWT
   contents: write # Used to push tags to GitHub
 
+# Upstream publishing, AWS metrics and canaries are not enrolled in forks.
 jobs:
   setup:
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' }}
     runs-on: ubuntu-latest
     outputs:
       has-changesets: ${{ steps.has-changesets.outputs.has-changesets }}
@@ -39,7 +41,7 @@ jobs:
   build-test:
     uses: ./.github/workflows/reusable-build-system-test.yml
     needs: setup
-    if: ${{ needs.setup.outputs.has-changesets != 'true' }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (needs.setup.outputs.has-changesets != 'true') }}
     with:
       dist-tag: next
     secrets:
@@ -53,7 +55,7 @@ jobs:
   build-test-react-native:
     uses: ./.github/workflows/reusable-build-system-test-react-native.yml
     needs: setup
-    if: ${{ needs.setup.outputs.has-changesets != 'true' }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (needs.setup.outputs.has-changesets != 'true') }}
     with:
       dist-tag: next
 
@@ -64,7 +66,7 @@ jobs:
       - setup
       - build-test
       - build-test-react-native
-    if: ${{ needs.setup.outputs.has-changesets != 'true' }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (needs.setup.outputs.has-changesets != 'true') }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@b80ff79f1755d06ba70441c368a6fe801f5f3a62 # v4.1.3 https://github.com/actions/checkout/commit/cd7d8d697e10461458bc61a30d094dc601a8b017
@@ -101,7 +103,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ci
     needs: publish
-    if: ${{ failure() }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (failure()) }}
     steps:
       - name: Log failure data point to metric PublishLatestFailure
         uses: aws-amplify/amplify-ui/.github/actions/log-metric@main
@@ -116,7 +118,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ci
     needs: publish
-    if: ${{ success() }}
+    if: ${{ github.repository == 'aws-amplify/amplify-ui' && (success()) }}
     steps:
       - name: Log success data point to metric PublishLatestFailure
         uses: aws-amplify/amplify-ui/.github/actions/log-metric@main
